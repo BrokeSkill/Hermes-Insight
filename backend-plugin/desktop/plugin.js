@@ -221,9 +221,24 @@ function buildQuote(md) {
 }
 
 function insertQuoteIntoComposer(quoted) {
-  if (host && host.composer && typeof host.composer.insertText === "function") {
-    host.composer.insertText(null, quoted, { mode: "block" });
-    if (typeof host.composer.focus === "function") host.composer.focus();
+  const c = host && host.composer;
+  if (!c) return;
+
+  if (typeof c.getDraft === "function" && typeof c.setDraft === "function") {
+    Promise.resolve(c.getDraft(null))
+      .then((current) => {
+        const base = (current || "").trimEnd();
+        return c.setDraft(null, (base ? base + "\n\n" : "") + quoted + "\n");
+      })
+      .then((ok) => {
+        if (ok && typeof c.focus === "function") c.focus();
+      });
+    return;
+  }
+
+  if (typeof c.insertText === "function") {
+    c.insertText(null, quoted, { mode: "block" });
+    if (typeof c.focus === "function") c.focus();
   }
 }
 
